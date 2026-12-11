@@ -131,7 +131,7 @@
                 </div>
             </div>
 
-            <!-- 4 Action Pills (สถิติ, แผนภูมิ, สถานี/จุดเติม, คำนวณชาร์จ) -->
+            <!-- 4 Action Pills -->
             <div class="grid grid-cols-4 gap-2 mt-3">
                 <button onclick="openAnalyticsModal('stats')" class="bg-white hover:bg-emerald-50 border border-sage-200/80 rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-1 text-sage-800 active:scale-95 transition shadow-2xs">
                     <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-600"></i>
@@ -192,11 +192,12 @@
 
             <form id="energy-form" onsubmit="handleFormSubmit(event)" class="p-5 space-y-4 overflow-y-auto flex-1">
                 <input type="hidden" id="edit-log-id">
+                <input type="hidden" id="input-notes">
 
-                <!-- 1. วันที่และเวลา -->
+                <!-- 1. วันที่และเวลา + เลขไมล์ -->
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-sage-700 mb-1">วันที่และเวลา</label>
+                        <label class="block text-xs font-medium text-sage-700 mb-1">วันที่บันทึก</label>
                         <input type="datetime-local" id="input-date" required class="w-full bg-sage-50 border border-sage-200 rounded-xl px-3 py-2.5 text-sm text-sage-900 focus:outline-none focus:border-emerald-500">
                     </div>
                     <div id="odometer-field-group">
@@ -205,42 +206,20 @@
                     </div>
                 </div>
 
-                <!-- 2. ปุ่มเลือกด่วน -->
+                <!-- 2. ปุ่มเลือกด่วน (ชาร์จบ้าน TOU / ค่าย DC Fast Charge / ชนิดน้ำมัน) -->
                 <div>
-                    <label class="block text-xs font-medium text-sage-700 mb-1.5">ชนิดพลังงาน / เรทราคา</label>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-medium text-sage-700">ประเภทการชาร์จ / ชนิดเชื้อเพลิง</label>
+                        <span id="rate-hint-badge" class="text-[11px] text-emerald-700 font-medium">แตะเลือกหรือพิมพ์เรทใหม่ได้</span>
+                    </div>
                     <div id="fuel-chips" class="flex flex-wrap gap-1.5 mb-2"></div>
-                    <input type="text" id="input-fuel-type" required placeholder="เช่น Gasohol E20, Home TOU" class="w-full bg-sage-50 border border-sage-200 rounded-xl px-3 py-2 text-sm text-sage-900 focus:outline-none focus:border-emerald-500">
+                    <input type="text" id="input-fuel-type" oninput="onFuelTypeManualInput()" required placeholder="เช่น Home TOU, DC Fast Charge, Gasohol E20" class="w-full bg-sage-50 border border-sage-200 rounded-xl px-3 py-2 text-sm text-sage-900 focus:outline-none focus:border-emerald-500">
                 </div>
 
-                <!-- 3. กล่องคำนวณอัจฉริยะ 3 ช่อง -->
-                <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-emerald-800 flex items-center gap-1">
-                            <i data-lucide="calculator" class="w-3.5 h-3.5"></i> กรอก 2 ช่อง คำนวณให้อัตโนมัติ
-                        </span>
-                        <button type="button" onclick="clearCalcFields()" class="text-[11px] text-emerald-700 underline">ล้างตัวเลข</button>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-2.5">
-                        <div>
-                            <label class="block text-[11px] text-sage-700 mb-1">ยอดเงินรวม (฿)</label>
-                            <input type="number" step="0.01" id="input-total" oninput="autoCalculate('total')" required placeholder="0.00" class="w-full bg-white border border-emerald-200 rounded-xl px-2.5 py-2 text-base font-num font-bold text-emerald-800 focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <label id="label-quantity" class="block text-[11px] text-sage-700 mb-1">ปริมาณ (L)</label>
-                            <input type="number" step="0.001" id="input-quantity" oninput="autoCalculate('quantity')" required placeholder="0.000" class="w-full bg-white border border-emerald-200 rounded-xl px-2.5 py-2 text-base font-num font-semibold text-sage-900 focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <label id="label-price" class="block text-[11px] text-sage-700 mb-1">ราคา/ลิตร (฿)</label>
-                            <input type="number" step="0.01" id="input-price" oninput="autoCalculate('price')" required placeholder="0.00" class="w-full bg-white border border-emerald-200 rounded-xl px-2.5 py-2 text-base font-num font-semibold text-sage-900 focus:outline-none focus:border-emerald-500">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4. เฉพาะรถ EV: % แบตเตอรี่ (SOC) คำนวณหน่วยไฟอัตโนมัติ -->
+                <!-- 3. เฉพาะรถ EV: % แบตเตอรี่ (SOC) คำนวณหน่วยไฟอัตโนมัติ -->
                 <div id="ev-soc-group" class="hidden bg-emerald-50/60 p-3.5 rounded-2xl border border-emerald-200/80">
                     <div class="flex items-center justify-between mb-2">
-                        <label class="block text-xs font-semibold text-emerald-900">ระดับแบตเตอรี่ (% SOC) — คำนวณอัตโนมัติ</label>
+                        <label class="block text-xs font-semibold text-emerald-900">ระดับแบตเตอรี่ (% SOC) — คำนวณหน่วยไฟอัตโนมัติ</label>
                         <span id="soc-capacity-badge" class="text-[11px] font-num text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200">82.5 kWh</span>
                     </div>
                     <div class="grid grid-cols-2 gap-3 items-center">
@@ -257,14 +236,80 @@
                     </div>
                 </div>
 
-                <!-- 5. สถานี / จุดชาร์จ (จำค่าที่เคยพิมพ์ + เลือกด่วน + พิมพ์ใหม่ได้) -->
+                <!-- 4. กล่องช่วยคำนวณชาร์จบ้าน TOU ข้ามช่วงเวลา (On-Peak + Off-Peak 22:00 - 09:00 น.) -->
+                <div id="ev-tou-splitter-group" class="hidden bg-amber-50/60 p-3.5 rounded-2xl border border-amber-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i> คำนวณ TOU ข้ามช่วงเวลา (Off-Peak 22:00–09:00)
+                        </span>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-900 cursor-pointer">
+                            <input type="checkbox" id="tou-is-holiday" onchange="calculateTOUSplit()" class="w-4 h-4 accent-emerald-600 rounded">
+                            วันหยุด/ส-อา
+                        </label>
+                    </div>
+
+                    <!-- เวลาเริ่ม - เวลาจบ -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-sage-700 mb-1">เริ่มเสียบชาร์จ</label>
+                            <input type="time" id="tou-start-time" value="20:30" onchange="calculateTOUSplit()" class="w-full bg-white border border-amber-200 rounded-xl px-2.5 py-2 text-sm font-num font-semibold text-sage-900 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-sage-700 mb-1">จบ / ตัดไฟชาร์จ</label>
+                            <input type="time" id="tou-end-time" value="08:30" onchange="calculateTOUSplit()" class="w-full bg-white border border-amber-200 rounded-xl px-2.5 py-2 text-sm font-num font-semibold text-sage-900 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- เรทราคา On-Peak และ Off-Peak (แก้ตัวเลขได้) -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-sage-700 mb-1">เรท On-Peak (฿/หน่วย)</label>
+                            <input type="number" step="0.01" id="tou-rate-onpeak" value="5.80" oninput="calculateTOUSplit()" class="w-full bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs font-num font-semibold text-amber-900 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-sage-700 mb-1">เรท Off-Peak (฿/หน่วย)</label>
+                            <input type="number" step="0.01" id="tou-rate-offpeak" value="3.25" oninput="calculateTOUSplit()" class="w-full bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs font-num font-semibold text-emerald-800 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- สรุปสัดส่วนที่คำนวณได้ -->
+                    <div id="tou-split-summary" class="text-[11px] font-num bg-white/90 px-3 py-2 rounded-xl border border-amber-200/70 text-sage-800 leading-relaxed">
+                        กรอก % แบตเตอรี่ด้านบนเพื่อคำนวณยอดเงินผสมอัตโนมัติ
+                    </div>
+                </div>
+
+                <!-- 5. กล่องคำนวณอัจฉริยะ 3 ช่อง (ปรับเรทราคา DC Fast Charge ตรงนี้ได้ทันที) -->
+                <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-emerald-800 flex items-center gap-1">
+                            <i data-lucide="calculator" class="w-3.5 h-3.5"></i> กรอก 2 ช่อง คำนวณให้อัตโนมัติ
+                        </span>
+                        <button type="button" onclick="clearCalcFields()" class="text-[11px] text-emerald-700 underline">ล้างตัวเลข</button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-sage-700 mb-1">ยอดเงินรวม (฿)</label>
+                            <input type="number" step="0.01" id="input-total" oninput="autoCalculate('total')" required placeholder="0.00" class="w-full bg-white border border-emerald-200 rounded-xl px-2.5 py-2 text-base font-num font-bold text-emerald-800 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label id="label-quantity" class="block text-[11px] text-sage-700 mb-1">ปริมาณ (L)</label>
+                            <input type="number" step="0.001" id="input-quantity" oninput="autoCalculate('quantity'); calculateTOUSplit();" required placeholder="0.000" class="w-full bg-white border border-emerald-200 rounded-xl px-2.5 py-2 text-base font-num font-semibold text-sage-900 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label id="label-price" class="block text-[11px] text-sage-700 mb-1">ราคา/ลิตร (฿)</label>
+                            <input type="number" step="0.01" id="input-price" oninput="autoCalculate('price')" required placeholder="0.00" class="w-full bg-white border border-emerald-200 rounded-xl px-2.5 py-2 text-base font-num font-semibold text-sage-900 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. สถานี / จุดชาร์จ (จำค่าที่เคยพิมพ์ + เลือกด่วน + พิมพ์ใหม่ได้) -->
                 <div class="grid grid-cols-1 gap-3">
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
                             <label class="block text-xs font-medium text-sage-700">สถานที่ / ปั๊ม / ตู้ชาร์จ</label>
                             <span class="text-[11px] text-sage-500">เลือกที่เคยบันทึก หรือพิมพ์ใหม่</span>
                         </div>
-                        <!-- ปุ่มลัดสถานที่ที่เคยบันทึกไว้ -->
                         <div id="station-chips" class="flex flex-wrap gap-1.5 mb-2"></div>
                         <input type="text" id="input-station" list="station-history-list" placeholder="แตะเลือกหรือพิมพ์ชื่อสถานที่ใหม่..." autocomplete="off" class="w-full bg-sage-50 border border-sage-200 rounded-xl px-3 py-2.5 text-sm text-sage-900 focus:outline-none focus:border-emerald-500">
                         <datalist id="station-history-list"></datalist>
@@ -314,7 +359,6 @@
             </div>
 
             <div class="p-5 overflow-y-auto space-y-4">
-                <!-- 1. กำหนด % แบตเตอรี่ เริ่ม -> เป้าหมาย -->
                 <div class="bg-sage-50 p-3.5 rounded-2xl border border-sage-200/80 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-sage-800">1. เปอร์เซ็นต์แบตเตอรี่ที่ต้องการชาร์จ</span>
@@ -334,7 +378,6 @@
                     </div>
                 </div>
 
-                <!-- 2. สลับโหมดการคำนวณ -->
                 <div class="grid grid-cols-2 gap-1.5 bg-sage-100 p-1 rounded-xl">
                     <button type="button" id="tab-mode-amp" onclick="switchCalcMode('amp')" class="py-2 px-2 rounded-lg text-xs font-semibold bg-white text-emerald-800 shadow-2xs transition">
                         ตั้งกระแส (A) → หาเวลา
@@ -344,7 +387,6 @@
                     </button>
                 </div>
 
-                <!-- โหมด A: ตั้งกระแส 8-32A เพื่อหาเวลา -->
                 <div id="panel-mode-amp" class="space-y-3">
                     <div class="bg-white p-4 rounded-2xl border border-emerald-200 space-y-3">
                         <div class="flex items-center justify-between">
@@ -378,13 +420,12 @@
                     </div>
                 </div>
 
-                <!-- โหมด B: ใส่เวลาที่มี เพื่อหากระแส A ที่ควรตั้ง -->
                 <div id="panel-mode-time" class="hidden space-y-3">
                     <div class="bg-white p-4 rounded-2xl border border-emerald-200 space-y-2.5">
                         <label class="block text-xs font-medium text-sage-700">ระบุระยะเวลาที่ต้องการให้ชาร์จเสร็จ (เช่น ช่วง TOU 22:00 - 09:00 = 11 ชม.)</label>
                         <div class="grid grid-cols-2 gap-3">
                             <div class="relative">
-                                <input type="number" min="0" max="48" id="input-target-hours" value="10" oninput="runChargeCalculator()" class="w-full bg-sage-50 border border-sage-200 rounded-xl px-3 pr-14 py-2.5 text-lg font-num font-bold text-sage-900 focus:outline-none focus:border-emerald-500">
+                                <input type="number" min="0" max="48" id="input-target-hours" value="11" oninput="runChargeCalculator()" class="w-full bg-sage-50 border border-sage-200 rounded-xl px-3 pr-14 py-2.5 text-lg font-num font-bold text-sage-900 focus:outline-none focus:border-emerald-500">
                                 <span class="absolute right-3 top-3 text-xs text-sage-500">ชั่วโมง</span>
                             </div>
                             <div class="relative">
@@ -397,8 +438,8 @@
                     <div id="result-amp-box" class="bg-emerald-600 text-white p-4 rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-between">
                         <div>
                             <div class="text-xs text-emerald-100">กระแสชาร์จที่แนะนำให้ตั้งบนแอป/ตู้</div>
-                            <div id="result-recommended-amp" class="text-2xl font-num font-bold mt-0.5">24 A</div>
-                            <div id="result-recommended-note" class="text-xs text-emerald-100 mt-1">กำลังไฟ ~4.97 kW (อยู่ในช่วง 8–32A)</div>
+                            <div id="result-recommended-amp" class="text-2xl font-num font-bold mt-0.5">22 A</div>
+                            <div id="result-recommended-note" class="text-xs text-emerald-100 mt-1">กำลังไฟสุทธิ ~4.55 kW (อยู่ในช่วง 8–32A)</div>
                         </div>
                         <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
                             <i data-lucide="gauge" class="w-6 h-6"></i>
@@ -462,7 +503,8 @@
         let supabaseClient = null;
         let vehicles = [];
         let tariffPresets = [];
-        let stationHistory = []; // เก็บรายชื่อสถานที่ทั้งหมดที่เคยบันทึกไว้
+        let stationHistory = [];
+        let lastPriceByStation = {}; // จำราคาต่อหน่วยล่าสุดของแต่ละสถานี/ค่ายชาร์จ
         let currentVehicle = null;
         let currentLogs = [];
         let lastEditedFields = [];
@@ -506,8 +548,7 @@
                 vehicles = vData || [];
                 tariffPresets = pData || [];
 
-                // ดึงประวัติชื่อสถานที่ทั้งหมดที่เคยบันทึกจาก energy_logs (เรียงจากล่าสุด)
-                await loadStationHistory();
+                await loadStationAndRateHistory();
             } catch (err) {
                 document.getElementById('selected-vehicle-name').textContent = 'เกิดข้อผิดพลาด';
                 return;
@@ -523,26 +564,38 @@
             }
         }
 
-        // ดึงรายชื่อสถานที่ทั้งหมดที่เคยพิมพ์ไว้ (ไม่ซ้ำกัน เรียงตามการใช้งานล่าสุด)
-        async function loadStationHistory() {
+        // ดึงประวัติสถานที่และราคาล่าสุดของแต่ละสถานี/ค่ายชาร์จ
+        async function loadStationAndRateHistory() {
             const { data } = await supabaseClient
                 .from('energy_logs')
-                .select('station_name, recorded_at')
-                .not('station_name', 'is', null)
+                .select('station_name, fuel_type, unit_price, recorded_at')
                 .order('recorded_at', { ascending: false })
-                .limit(200);
+                .limit(250);
 
             const uniqueSet = new Set();
+            lastPriceByStation = {};
+
             if (data) {
                 data.forEach(item => {
-                    const cleanName = (item.station_name || '').trim();
-                    if (cleanName) uniqueSet.add(cleanName);
+                    const st = (item.station_name || '').trim();
+                    if (st) {
+                        uniqueSet.add(st);
+                        // เก็บราคาล่าสุดของสถานีนั้นไว้ (ข้อมูลเรียงจากล่าสุดลงไป จึงเก็บตัวแรกที่เจอ)
+                        if (lastPriceByStation[st] === undefined && item.unit_price > 0) {
+                            lastPriceByStation[st] = Number(item.unit_price);
+                        }
+                    }
                 });
             }
-            // รวมชื่อสถานีจาก tariff_presets เข้าไปด้วย
+
             tariffPresets.forEach(p => {
-                const cleanName = (p.station_name || '').trim();
-                if (cleanName) uniqueSet.add(cleanName);
+                const st = (p.station_name || '').trim();
+                if (st) {
+                    uniqueSet.add(st);
+                    if (lastPriceByStation[st] === undefined && p.default_price > 0) {
+                        lastPriceByStation[st] = Number(p.default_price);
+                    }
+                }
             });
 
             stationHistory = Array.from(uniqueSet);
@@ -715,6 +768,7 @@
                                             <span>฿${Number(log.unit_price).toFixed(2)}/${unitLabel}</span>
                                             <span class="text-emerald-700 font-medium">(${log.fuel_type})</span>
                                         </div>
+                                        ${log.notes ? `<div class="text-[11px] text-amber-800 bg-amber-50/80 px-2 py-0.5 rounded-md mt-1 inline-block">${log.notes}</div>` : ''}
                                     </div>
                                 </div>
 
@@ -841,11 +895,12 @@
         }
 
         // ==========================================
-        // FORM & SMART CALCULATOR + STATION MEMORY
+        // FORM, TOU SPLITTER & MULTI-RATE DC FAST CHARGE
         // ==========================================
         function openAddModal() {
             if (!currentVehicle) return;
             document.getElementById('edit-log-id').value = '';
+            document.getElementById('input-notes').value = '';
             document.getElementById('modal-title').textContent = 'บันทึกการเติมพลังงาน';
             document.getElementById('btn-delete-log').classList.add('hidden');
             setupFormForVehicle();
@@ -862,11 +917,13 @@
             document.getElementById('input-station').value = '';
             document.getElementById('input-fuel-type').value = currentVehicle.default_fuel_type || '';
 
+            toggleTOUSplitterVisibility();
             document.getElementById('entry-modal').classList.remove('sheet-hidden');
         }
 
         function openEditModal(log) {
             document.getElementById('edit-log-id').value = log.id;
+            document.getElementById('input-notes').value = log.notes || '';
             document.getElementById('modal-title').textContent = 'แก้ไขรายการบันทึก';
             document.getElementById('btn-delete-log').classList.remove('hidden');
             setupFormForVehicle();
@@ -884,6 +941,7 @@
             document.getElementById('input-soc-end').value = log.soc_end ?? '';
             document.getElementById('input-station').value = log.station_name || '';
 
+            toggleTOUSplitterVisibility();
             document.getElementById('entry-modal').classList.remove('sheet-hidden');
         }
 
@@ -904,36 +962,177 @@
             document.getElementById('full-tank-toggle-group').classList.toggle('hidden', isStorage);
             document.getElementById('ev-soc-group').classList.toggle('hidden', !isEV);
 
-            let relevantPresets = tariffPresets.filter(p => p.is_ev === isEV);
-            if (!isEV && relevantPresets.length === 0) {
-                relevantPresets = [
+            let presetsList = [];
+            if (isEV) {
+                // รวมตัวเลือกชาร์จบ้าน TOU และค่าย DC Fast Charge หลายค่าย พร้อมดึงราคาล่าสุดที่เคยใช้
+                const dcProviders = [
+                    { title: 'ชาร์จบ้าน TOU', fuel_type: 'Home TOU', default_price: 3.25, station_name: 'ชาร์จที่บ้าน', is_tou: true },
+                    { title: 'PEA VOLTA', fuel_type: 'DC Fast Charge', default_price: lastPriceByStation['PEA VOLTA'] || 7.50, station_name: 'PEA VOLTA' },
+                    { title: 'PTT EV PluZ', fuel_type: 'DC Fast Charge', default_price: lastPriceByStation['PTT EV'] || 7.50, station_name: 'PTT EV' },
+                    { title: 'EleXA', fuel_type: 'DC Fast Charge', default_price: lastPriceByStation['EleXA'] || 7.90, station_name: 'EleXA' },
+                    { title: 'ReverSharger', fuel_type: 'DC Fast Charge', default_price: lastPriceByStation['ReverSharger'] || 7.50, station_name: 'ReverSharger' },
+                    { title: '+ DC ค่ายอื่น', fuel_type: 'DC Fast Charge', default_price: 0, station_name: '', focus_price: true }
+                ];
+                presetsList = dcProviders;
+            } else {
+                presetsList = [
                     { title: 'Gasohol E20', fuel_type: 'Gasohol E20', default_price: 0, station_name: '' },
                     { title: 'Gasohol 95', fuel_type: 'Gasohol 95', default_price: 0, station_name: '' },
+                    { title: 'Gasohol 91', fuel_type: 'Gasohol 91', default_price: 0, station_name: '' },
                     { title: 'Diesel B7', fuel_type: 'Diesel B7', default_price: 0, station_name: '' }
                 ];
             }
 
             const chipsContainer = document.getElementById('fuel-chips');
-            chipsContainer.innerHTML = relevantPresets.map(p => `
-                <button type="button" onclick='applyPreset(${JSON.stringify(p)})' class="px-2.5 py-1 rounded-lg bg-emerald-100/80 hover:bg-emerald-200 text-emerald-800 text-xs font-medium transition">
-                    ${p.title} ${p.default_price > 0 ? `(฿${p.default_price})` : ''}
+            chipsContainer.innerHTML = presetsList.map(p => `
+                <button type="button" onclick='applyPreset(${JSON.stringify(p)})' class="px-2.5 py-1 rounded-lg bg-emerald-100/80 hover:bg-emerald-200 text-emerald-800 text-xs font-medium transition active:scale-95">
+                    ${p.title} ${p.default_price > 0 ? `(฿${p.default_price.toFixed(2)})` : ''}
                 </button>
             `).join('');
 
-            // สร้างปุ่มเลือกสถานที่ด่วน (รวมที่เคยใช้กับรถคันนี้ก่อน + สถานที่อื่นในระบบ)
             renderStationSuggestions();
         }
 
+        function onFuelTypeManualInput() {
+            toggleTOUSplitterVisibility();
+        }
+
+        // แสดง/ซ่อน กล่องคำนวณ TOU ข้ามช่วงเวลา เฉพาะเมื่อเป็น EV และเลือกชาร์จ TOU
+        function toggleTOUSplitterVisibility() {
+            if (!currentVehicle || currentVehicle.category !== 'ev') {
+                document.getElementById('ev-tou-splitter-group').classList.add('hidden');
+                return;
+            }
+            const fuelStr = (document.getElementById('input-fuel-type').value || '').toLowerCase();
+            const isTOU = fuelStr.includes('tou') || fuelStr.includes('บ้าน') || fuelStr.includes('home');
+            document.getElementById('ev-tou-splitter-group').classList.toggle('hidden', !isTOU);
+            if (isTOU) calculateTOUSplit();
+        }
+
+        function applyPreset(preset) {
+            document.getElementById('input-fuel-type').value = preset.fuel_type;
+            document.getElementById('input-notes').value = '';
+            
+            if (preset.station_name) {
+                document.getElementById('input-station').value = preset.station_name;
+            } else if (preset.focus_price) {
+                document.getElementById('input-station').value = '';
+            }
+
+            if (preset.default_price > 0) {
+                document.getElementById('input-price').value = preset.default_price.toFixed(2);
+                autoCalculate('price');
+                calculateFromSOC();
+            } else {
+                document.getElementById('input-price').value = '';
+                document.getElementById('input-total').value = '';
+                if (preset.focus_price) {
+                    setTimeout(() => document.getElementById('input-price').focus(), 100);
+                }
+            }
+
+            toggleTOUSplitterVisibility();
+        }
+
+        // คำนวณแบ่งสัดส่วน On-Peak และ Off-Peak (22:00 - 09:00 น. ตามเวลาการไฟฟ้า)
+        function calculateTOUSplit() {
+            const splitterBox = document.getElementById('ev-tou-splitter-group');
+            if (splitterBox.classList.contains('hidden')) return;
+
+            const qty = parseFloat(document.getElementById('input-quantity').value);
+            const summaryEl = document.getElementById('tou-split-summary');
+            const isHoliday = document.getElementById('tou-is-holiday').checked;
+            const rateOn = parseFloat(document.getElementById('tou-rate-onpeak').value) || 5.80;
+            const rateOff = parseFloat(document.getElementById('tou-rate-offpeak').value) || 3.25;
+
+            if (isNaN(qty) || qty <= 0) {
+                summaryEl.innerHTML = 'กรอก <strong>% แบตเตอรี่</strong> หรือ <strong>หน่วยไฟ (kWh)</strong> เพื่อคำนวณยอดเงินผสมอัตโนมัติ';
+                return;
+            }
+
+            // กรณีวันหยุด / เสาร์-อาทิตย์ คิดเป็น Off-Peak 100%
+            if (isHoliday) {
+                const totalCost = qty * rateOff;
+                document.getElementById('input-price').value = rateOff.toFixed(2);
+                document.getElementById('input-total').value = totalCost.toFixed(2);
+                document.getElementById('input-notes').value = `วันหยุด Off-Peak 100% (${qty.toFixed(2)} kWh @ ฿${rateOff.toFixed(2)})`;
+                summaryEl.innerHTML = `<span class="text-emerald-700 font-semibold">วันหยุด (Off-Peak ทั้งวัน):</span> ${qty.toFixed(2)} kWh × ฿${rateOff.toFixed(2)} = <strong>฿${totalCost.toFixed(2)}</strong>`;
+                return;
+            }
+
+            const startStr = document.getElementById('tou-start-time').value;
+            const endStr = document.getElementById('tou-end-time').value;
+            if (!startStr || !endStr) return;
+
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+
+            let startMin = sh * 60 + sm;
+            let endMin = eh * 60 + em;
+            if (endMin <= startMin) endMin += 24 * 60; // ข้ามเที่ยงคืนไปอีกวัน
+
+            const totalMinutes = endMin - startMin;
+            if (totalMinutes <= 0) return;
+
+            // นับทีละนาทีว่าตกในช่วง Off-Peak (22:00 [1320] ถึง 09:00 [540]) กี่นาที
+            let offPeakMinutes = 0;
+            for (let m = startMin; m < endMin; m++) {
+                const modMin = m % (24 * 60);
+                // Off-Peak คือตั้งแต่ 22:00 (1320) ถึง 23:59 (1439) หรือ 00:00 (0) ถึง 08:59 (539)
+                if (modMin >= 22 * 60 || modMin < 9 * 60) {
+                    offPeakMinutes++;
+                }
+            }
+            const onPeakMinutes = totalMinutes - offPeakMinutes;
+
+            const onPeakRatio = onPeakMinutes / totalMinutes;
+            const offPeakRatio = offPeakMinutes / totalMinutes;
+
+            const kwhOn = qty * onPeakRatio;
+            const kwhOff = qty * offPeakRatio;
+
+            const costOn = kwhOn * rateOn;
+            const costOff = kwhOff * rateOff;
+            const totalCost = costOn + costOff;
+            const blendedRate = totalCost / qty;
+
+            // อัปเดตลงช่องราคาเฉลี่ยและยอดเงินรวม
+            document.getElementById('input-price').value = blendedRate.toFixed(2);
+            document.getElementById('input-total').value = totalCost.toFixed(2);
+
+            const onHrsText = (onPeakMinutes / 60).toFixed(1);
+            const offHrsText = (offPeakMinutes / 60).toFixed(1);
+
+            if (onPeakMinutes === 0) {
+                document.getElementById('input-notes').value = `Off-Peak 100% (${offHrsText} ชม. @ ฿${rateOff.toFixed(2)})`;
+                summaryEl.innerHTML = `<span class="text-emerald-700 font-semibold">Off-Peak 100% (${offHrsText} ชม.):</span> ${qty.toFixed(2)} kWh = <strong>฿${totalCost.toFixed(2)}</strong>`;
+            } else {
+                const noteStr = `On-Peak ${kwhOn.toFixed(2)} kWh (฿${costOn.toFixed(2)}) + Off-Peak ${kwhOff.toFixed(2)} kWh (฿${costOff.toFixed(2)})`;
+                document.getElementById('input-notes').value = noteStr;
+                summaryEl.innerHTML = `
+                    <div class="flex justify-between text-amber-800">
+                        <span>• On-Peak (${onHrsText} ชม.): ${kwhOn.toFixed(2)} kWh</span>
+                        <span>฿${costOn.toFixed(2)}</span>
+                    </div>
+                    <div class="flex justify-between text-emerald-700">
+                        <span>• Off-Peak (${offHrsText} ชม.): ${kwhOff.toFixed(2)} kWh</span>
+                        <span>฿${costOff.toFixed(2)}</span>
+                    </div>
+                    <div class="border-t border-amber-200/70 mt-1 pt-1 flex justify-between font-bold text-sage-900">
+                        <span>เรทเฉลี่ย ฿${blendedRate.toFixed(2)}/kWh</span>
+                        <span>รวม ฿${totalCost.toFixed(2)}</span>
+                    </div>
+                `;
+            }
+        }
+
         function renderStationSuggestions() {
-            // จัดลำดับ: เอาสถานที่ที่เคยใช้กับรถคันปัจจุบันขึ้นก่อน แล้วตามด้วยสถานที่อื่นทั้งหมด
             const currentCarStations = [...new Set(currentLogs.map(l => (l.station_name || '').trim()).filter(Boolean))];
             const mergedStations = [...new Set([...currentCarStations, ...stationHistory])];
 
-            // 1. ใส่ลง <datalist> เพื่อแนะนำอัตโนมัติตอนพิมพ์
             const datalist = document.getElementById('station-history-list');
             datalist.innerHTML = mergedStations.map(st => `<option value="${st.replace(/"/g, '&quot;')}"></option>`).join('');
 
-            // 2. แสดงเป็นปุ่มกดด่วน (Chips) สูงสุด 8 สถานที่ล่าสุด
             const stationChipsEl = document.getElementById('station-chips');
             if (mergedStations.length === 0) {
                 stationChipsEl.innerHTML = '';
@@ -951,17 +1150,13 @@
 
         function selectStationChip(stationName) {
             document.getElementById('input-station').value = stationName;
-        }
-
-        function applyPreset(preset) {
-            document.getElementById('input-fuel-type').value = preset.fuel_type;
-            if (preset.default_price > 0) {
-                document.getElementById('input-price').value = preset.default_price;
+            // ถ้าสถานีนี้เคยมีราคาบันทึกไว้ และช่องราคายังว่างหรือไม่ใช่ TOU ให้ดึงราคาล่าสุดมาใส่ให้
+            if (lastPriceByStation[stationName] && currentVehicle.category === 'ev' && stationName !== 'ชาร์จที่บ้าน') {
+                document.getElementById('input-fuel-type').value = 'DC Fast Charge';
+                document.getElementById('input-price').value = lastPriceByStation[stationName].toFixed(2);
+                toggleTOUSplitterVisibility();
                 autoCalculate('price');
                 calculateFromSOC();
-            }
-            if (preset.station_name) {
-                document.getElementById('input-station').value = preset.station_name;
             }
         }
 
@@ -989,9 +1184,15 @@
 
                 qtyEl.value = kwh.toFixed(2);
 
-                const price = parseFloat(priceEl.value);
-                if (!isNaN(price) && price > 0) {
-                    totalEl.value = (kwh * price).toFixed(2);
+                // ถ้าเปิดกล่องคำนวณ TOU อยู่ ให้คำนวณยอดผสมอัตโนมัติ
+                const splitterBox = document.getElementById('ev-tou-splitter-group');
+                if (!splitterBox.classList.contains('hidden')) {
+                    calculateTOUSplit();
+                } else {
+                    const price = parseFloat(priceEl.value);
+                    if (!isNaN(price) && price > 0) {
+                        totalEl.value = (kwh * price).toFixed(2);
+                    }
                 }
             }
         }
@@ -1041,6 +1242,7 @@
                 soc_start: isEV && document.getElementById('input-soc-start').value !== '' ? parseInt(document.getElementById('input-soc-start').value) : null,
                 soc_end: isEV && document.getElementById('input-soc-end').value !== '' ? parseInt(document.getElementById('input-soc-end').value) : null,
                 station_name: document.getElementById('input-station').value.trim() || null,
+                notes: document.getElementById('input-notes').value.trim() || null,
                 is_full_tank: document.getElementById('input-full-tank').checked
             };
 
@@ -1058,7 +1260,7 @@
                 alert('เกิดข้อผิดพลาด: ' + error.message);
             } else {
                 closeAddModal();
-                await loadInitialData(); // โหลดข้อมูลและอัปเดตรายชื่อสถานที่ใหม่ทันที
+                await loadInitialData();
             }
         }
 
@@ -1172,8 +1374,9 @@
                 title.textContent = `สถานที่ / จุดเติมพลังงาน`;
                 const stations = [...new Set(currentLogs.map(l => l.station_name).filter(Boolean))];
                 content.innerHTML = stations.length ? stations.map(s => `
-                    <div class="p-3 bg-sage-50 rounded-xl flex items-center gap-3 text-sm font-medium text-sage-800">
-                        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i> ${s}
+                    <div class="p-3 bg-sage-50 rounded-xl flex items-center justify-between text-sm font-medium text-sage-800">
+                        <span class="flex items-center gap-3"><i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i> ${s}</span>
+                        ${lastPriceByStation[s] ? `<span class="text-xs font-num text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md">ล่าสุด ฿${lastPriceByStation[s].toFixed(2)}</span>` : ''}
                     </div>
                 `).join('') : `<p class="text-sm text-sage-500 text-center py-6">ยังไม่มีข้อมูลชื่อสถานที่</p>`;
                 lucide.createIcons();
@@ -1209,7 +1412,7 @@
 
         function exportToCSV() {
             if (currentLogs.length === 0) return alert('ไม่มีข้อมูลสำหรับสร้างรายงาน');
-            const headers = ['วันที่', 'รถ', 'เลขไมล์', 'ระยะทาง(+km)', 'ชนิดพลังงาน', 'ปริมาณ', 'ราคาต่อหน่วย', 'ยอดรวม(บาท)', 'อัตราสิ้นเปลือง', 'บาทต่อกม.', 'สถานที่'];
+            const headers = ['วันที่', 'รถ', 'เลขไมล์', 'ระยะทาง(+km)', 'ชนิดพลังงาน', 'ปริมาณ', 'ราคาต่อหน่วย', 'ยอดรวม(บาท)', 'อัตราสิ้นเปลือง', 'บาทต่อกม.', 'สถานที่', 'หมายเหตุ'];
             const rows = currentLogs.map(l => [
                 l.recorded_at.split('T')[0],
                 currentVehicle.name,
@@ -1221,7 +1424,8 @@
                 l.total_cost,
                 l.efficiency_km_per_unit || '',
                 l.cost_per_km || '',
-                `"${l.station_name || ''}"`
+                `"${l.station_name || ''}"`,
+                `"${l.notes || ''}"`
             ]);
             
             const csvContent = "\uFEFF" + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
